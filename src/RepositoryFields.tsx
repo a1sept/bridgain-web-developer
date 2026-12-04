@@ -398,6 +398,17 @@ export default function RepositoryFields({
                 </section>
               );
   }
+  const repositoryAccessHelp = !disabled && status?.connected && status.installUrl ? (
+    <div className="repo-access-help">
+      <div>
+        <strong>{!busy && !repositories.length ? "접근할 수 있는 저장소가 없나요?" : "원하는 저장소가 안 보이나요?"}</strong>
+        <p>Bridgain 앱 설치 화면에서 저장소가 있는 계정·조직을 선택하고 접근을 허용해주세요. 설정 후 돌아오면 목록을 다시 확인합니다.</p>
+      </div>
+      <a href={status.installUrl} target="_blank" rel="noopener noreferrer">
+        저장소 접근 설정 ↗
+      </a>
+    </div>
+  ) : null;
   if (connectionOnly)
     return (
       <section className="repo-fields repo-personal-connection">
@@ -431,6 +442,7 @@ export default function RepositoryFields({
             ? "내 계정의 저장소 권한으로 PR 요청·검토·머지를 처리합니다."
             : "내 GitHub 계정으로 PR 요청·검토·머지를 처리합니다."}
         </p>
+        {repositoryAccessHelp}
         {connecting && (
           <>
             <p role="status">
@@ -508,13 +520,6 @@ export default function RepositoryFields({
                     <details className="repo-options">
                       <summary>연결 설정</summary>
                       <div>
-                        <a
-                          href={status.installUrl!}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          저장소 접근 관리 ↗
-                        </a>
                         <button
                           type="button"
                           disabled={busy || connecting}
@@ -558,23 +563,9 @@ export default function RepositoryFields({
               {!disabled && !busy && !value.length && (
                 <p>‘저장소 검색’을 눌러 이름이나 계정으로 검색하세요.</p>
               )}
-              {!connecting && !busy && !error && !repositories.length && (
-                <div className="repo-empty">
-                  <strong>접근할 수 있는 저장소가 없어요</strong>
-                  <span>GitHub 연결 설정에서 저장소 접근을 허용해주세요.</span>
-                </div>
-              )}
+              {repositoryAccessHelp}
               <div className="repo-footer">
                 <span>{value.length}/20개 선택</span>
-                {!disabled && (
-                  <a
-                    href={status.installUrl!}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    저장소 추가 ↗
-                  </a>
-                )}
               </div>
             </>
           )}

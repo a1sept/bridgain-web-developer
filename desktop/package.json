@@ -1,6 +1,6 @@
 {
   "name": "@bridgain/desktop",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "private": true,
   "type": "module",
   "main": "main.mjs",
@@ -24,7 +24,8 @@
   },
   "dependencies": {
     "electron-updater": "6.8.12",
-    "node-pty": "^1.1.0"
+    "node-pty": "^1.1.0",
+    "ssh2": "^1.17.0"
   },
   "description": "Bridgain desktop workspace",
   "author": "Bridgain"

@@ -1,3 +1,4 @@
+import { SshController } from './ssh-controller.mjs';
 import { integrationState, integrate } from './git-integration.mjs';
 import { TerminalSessions } from './terminal.mjs';
 import { createEditorFile, renameEditorFile, trashEditorFile, previewReplace, applyReplace, directoryEntries, readEditorFile, writeEditorFile, searchEditorFiles, developmentGitState, pullFastForward } from './development-space.mjs';
@@ -35,6 +36,8 @@ export class DesktopRuntime {
     emit,
     executable = process.execPath,
     gitAccessRun,
+    confirmSshHost,
+    chooseSshKey,
   }) {
     Object.assign(this, {
       directory,
@@ -49,6 +52,7 @@ export class DesktopRuntime {
       gitAccessRun,
     });
     this.terminals = new TerminalSessions();
+    this.ssh = new SshController(this,{confirmHost:confirmSshHost,chooseKey:chooseSshKey});
     this.taskLocks = new Set();
     this.instances = new Map();
     this.runs = new Map();
@@ -84,13 +88,13 @@ export class DesktopRuntime {
   async owner() {
     const { user } = await this.api("/api/auth/me");
     if (user?.accountType !== "team") {
-      this.terminals.release();
+      this.terminals.release(); this.ssh.release();
       throw Error("개발자 계정으로 로그인해주세요.");
     }
     const key = createHash("sha256")
       .update(`${this.origin}:${user.id}`)
       .digest("hex");
-    if (this.terminalOwner && this.terminalOwner !== key) this.terminals.release();
+    if (this.terminalOwner && this.terminalOwner !== key) {this.terminals.release();this.ssh.release();}
     this.terminalOwner = key;
     this.settings.owners[key] ??= {
       folders: {},
@@ -153,6 +157,13 @@ export class DesktopRuntime {
     return {
       providers,
       folders: owner.settings.folders,
+      projectFolders: Object.fromEntries([...new Set([
+        ...Object.keys(owner.settings.folders), ...Object.keys(owner.settings.developmentFolders || {}),
+        ...Object.keys(owner.settings.taskWorkspaces || {}).map(key => key.split(':')[0]),
+      ])].map(pid => [pid, [...new Set([
+        owner.settings.folders[pid], ...(owner.settings.developmentFolders?.[pid] || []),
+        ...Object.entries(owner.settings.taskWorkspaces || {}).filter(([key]) => key.startsWith(pid + ':')).map(([,binding]) => binding.path),
+      ].filter(Boolean))]])),
       codexSync: this.projectSyncStatus.get(owner.key),
       running: [...this.runs.values()]
         .filter((r) => r.owner === owner.key)
@@ -251,6 +262,7 @@ export class DesktopRuntime {
     return { ...repo, authorConfigured: !!author };
   }
   async taskGit(pid, id, action = "state", options = {}) {
+    if(options.serverId)return this.ssh.call(pid,"taskGit",{...options,taskId:id,action});
     pid = identifier(pid); id = identifier(id);
     if (!["state", "diff", "commitDetail", "commit", "push", "fetch", "pull", "submit", "editor", "merge", "rebase", "resolve", "continue", "abort"].includes(action)) throw Error("지원하지 않는 Git 작업입니다.");
     const owner = await this.owner();
@@ -295,7 +307,9 @@ export class DesktopRuntime {
       return await gitState(binding);
     } finally { this.taskLocks.delete(lock); }
   }
+  async remoteWorkspace(pid, action, options = {}) { return this.ssh.call(pid, action, options); }
   async developmentSpace(pid, action = "state", options = {}) {
+    if(options.serverId)return this.ssh.call(pid,action,options);
     pid = identifier(pid);
     if (!["state", "list", "read", "write", "search", "diff", "commitDetail", "fetch", "create", "rename", "trash", "replacePreview", "replaceApply", "selectFolder"].includes(action)) throw Error("지원하지 않는 개발 공간 작업입니다.");
     const owner = await this.owner();
@@ -352,6 +366,7 @@ export class DesktopRuntime {
     } finally { this.taskLocks.delete(lock); }
   }
   async terminal(pid, action, options = {}) {
+    if(options.serverId)return this.ssh.terminal(pid,action,options);
     pid = identifier(pid);
     const owner = await this.owner();
     if (action === 'open') {
@@ -387,6 +402,7 @@ export class DesktopRuntime {
     await this.syncProjects();
   }
   async taskWorkspace(pid, id, action = "state", options = {}) {
+    if(options.serverId){if(action!=="start")throw Error("원격 업무 연결은 개발 공간에서 확인해주세요.");return this.ssh.call(pid,"prepare",{...options,taskId:id});}
     pid = identifier(pid); id = identifier(id);
     const owner = await this.owner();
     const { tasks } = await this.api(`/api/workspace/projects/${pid}/tasks`);
@@ -742,6 +758,7 @@ export class DesktopRuntime {
     if (run.localId) await run.provider.stop(run.localId);
   }
   release() {
+    this.ssh.release();
     this.terminals.release();
     for (const r of this.runs.values()) {
       r.cancelled = true;

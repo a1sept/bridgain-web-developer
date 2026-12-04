@@ -29,7 +29,7 @@
 .pw-shell button:focus-visible,
 .pw-shell select:focus-visible,
 .pw-shell textarea:focus-visible {
-  outline: 3px solid #80a6ff;
+  outline: 2px solid var(--control-focus, #687386);
   outline-offset: 3px;
 }
 .pw-sidebar {

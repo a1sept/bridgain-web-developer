@@ -23,6 +23,13 @@
 .repo-footer a{color:#64748b;text-decoration:none}
 .repo-connection-badge{max-width:100%;overflow-wrap:anywhere;display:inline-flex;align-items:center;gap:5px;flex-shrink:0;padding:3px 8px;border-radius:5px;font-size:11px;line-height:18px;font-weight:600;background:#fff4df;color:#8b5a12}
 .repo-connection-badge.is-connected{background:#e9f5ee;color:#216c48}
+.repo-access-help{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin:14px 0;font-size:12px;color:#65748b}
+.repo-access-help>div{flex:1;min-width:min(240px,100%)}
+.repo-access-help strong{font-weight:600;color:#344158}
+.repo-access-help p{margin:4px 0 0}
+.repo-access-help a{box-sizing:border-box;display:inline-flex;align-items:center;min-height:34px;padding:7px 12px;border:1px solid #dce3ef;border-radius:7px;color:#466ded;background:#fff;line-height:18px;text-decoration:none;white-space:nowrap}
+.repo-access-help a:hover{background:#f3f6fc}
+.repo-access-help a:focus-visible{outline:2px solid #466ded;outline-offset:2px}
 .repo-personal-connection{margin:0 0 16px;padding:0 0 14px;border-bottom:1px solid #e5eaf2}
 .repo-personal-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .repo-personal-header h3{margin:0;font-size:13px;color:#344158}

@@ -273,3 +273,16 @@ test("clone saves the selected directory; cancel and authentication failure pres
   assert.equal((await runtime.cloneProject(pid, "https://github.com/example/project")).code, "authentication");
   assert.equal((await runtime.state()).folders[pid], await realpath(destination));
 });
+
+test("project connection list includes saved folders and worktrees without leaking across owners", async (t) => {
+  const {runtime,cwd,setUser}=await fixture(t);
+  await runtime.folder(pid);
+  const owner=await runtime.owner();
+  owner.settings.developmentFolders={[pid]:[cwd,cwd+'/other']};
+  owner.settings.taskWorkspaces={[`${pid}:${sid}`]:{path:cwd+'/worktree'}};
+  assert.deepEqual((await runtime.state()).projectFolders[pid],[cwd,cwd+'/other',cwd+'/worktree']);
+  setUser({id:'dev2',accountType:'team'});
+  assert.deepEqual((await runtime.state()).projectFolders,{});
+  runtime.origin='https://other.example.test';
+  assert.deepEqual((await runtime.state()).projectFolders,{});
+});

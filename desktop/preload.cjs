@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld(
     connectServer: (url) => call("connect-server", url),
     taskWorkspace: (pid, id, action, options) => call("task-workspace", pid, id, action, options),
     terminal: (pid, action, options) => call("terminal", pid, action, options),
+    remoteWorkspace: (pid, action, options) => call("remote-workspace", pid, action, options),
     developmentSpace: (pid, action, options) => call("development-space", pid, action, options),
     taskGit: (pid, id, action, options) => call("task-git", pid, id, action, options),
     checkRepositoryAccess: (pid, url) => call("check-repository-access", pid, url),

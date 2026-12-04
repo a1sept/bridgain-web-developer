@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,writeFile,readFile,readdir,chmod,lstat,link,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {writeRemoteFile} from '../ssh-files.mjs';
+import {readEditorFile} from '../development-space.mjs';
+test('atomic remote save preserves permissions, rejects stale/concurrent writers and leaves no temp files',async t=>{
+ const root=await mkdtemp(join(tmpdir(),'ssh-atomic-'));t.after(()=>rm(root,{recursive:true,force:true}));
+ await promisify(execFile)('git',['init',root]);await writeFile(join(root,'file'),'original');await chmod(join(root,'file'),0o640);
+ const original=await readEditorFile(root,'file');
+ const results=await Promise.allSettled([writeRemoteFile(root,'file','first',original.revision),writeRemoteFile(root,'file','second',original.revision)]);
+ assert.equal(results.filter(r=>r.status==='fulfilled').length,1);assert.equal(results.filter(r=>r.status==='rejected').length,1);
+ assert.ok(['first','second'].includes(await readFile(join(root,'file'),'utf8')));assert.equal((await lstat(join(root,'file'))).mode&0o777,0o640);
+ assert.deepEqual((await readdir(root)).filter(n=>n.startsWith('.bridgain-')),[]);assert.deepEqual(await readdir(join(root,'.git','bridgain-locks')),[]);
+ await assert.rejects(writeRemoteFile(root,'file','stale',original.revision),/변경/);
+ await link(join(root,'file'),join(root,'alias'));const current=await readEditorFile(root,'file');await assert.rejects(writeRemoteFile(root,'file','overwrite',current.revision),/하드 링크/);
+ assert.equal(await readFile(join(root,'alias'),'utf8'),current.content);
+});

@@ -1,4 +1,4 @@
-export type DevelopmentState = RepositoryState & { folders?:string[]; integration?: {kind:string;branch:string;conflicts:string[]}; files: GitState["files"]; head: string; upstream: string; ahead: number | null; behind: number | null; history: (GitState["history"][number] & {parents: string[]})[]; refs: {sha:string;name:string}[]; hasMore: boolean; fetchedAt: string | null; bindings: {taskId:string;branch:string}[] };
+export type DevelopmentState = RepositoryState & { serverId?:string; serverName?:string; connectionId?:string; folders?:string[]; integration?: {kind:string;branch:string;conflicts:string[]}; files: GitState["files"]; head: string; upstream: string; ahead: number | null; behind: number | null; history: (GitState["history"][number] & {parents: string[]})[]; refs: {sha:string;name:string}[]; hasMore: boolean; fetchedAt: string | null; bindings: {taskId:string;branch:string}[] };
 export type EditorFile = {path:string;content:string;revision:string};
 export type DirectoryEntry = {name:string;path:string;directory:boolean;link:boolean};
 export type RepositoryAccessFailureResult = { ok: false; code: "authentication" | "permission" | "not_found_or_no_access" | "network" | "git_missing" | "unknown"; message: string; repositoryUrl: string };
@@ -20,6 +20,7 @@ export type DesktopState = {
   codexSync?: CodexSync;
   providers: Record<AiProviderName, Connection>;
   folders: Record<string, string>;
+  projectFolders?: Record<string, string[]>;
   running: string[];
 };
 export type DesktopEvent = {
@@ -46,6 +47,7 @@ export type DesktopBridge = {
   updateApp?: () => Promise<DesktopUpdateState>;
   onUpdate?: (listener: (state: DesktopUpdateState) => void) => () => void;
   terminal?: (pid: string, action: string, options: Record<string, unknown>) => Promise<any>;
+  remoteWorkspace?: (pid: string, action: string, options?: Record<string, unknown>) => Promise<any>;
   developmentSpace?: (pid: string, action?: string, options?: Record<string, unknown>) => Promise<any>;
   connectGithub?: () => Promise<void>;
   cancelGithub?: () => Promise<void>;
@@ -54,7 +56,7 @@ export type DesktopBridge = {
   repositoryState?: (pid: string) => Promise<RepositoryState | null>;
   taskGit?: (pid: string, id: string, action?: string, options?: Record<string, unknown>) => Promise<any>;
   taskWorkspace: (projectId: string, taskId: string, action?: "state" | "start" | "open",
-    options?: { branch: string; baseBranch: string; existing: boolean }) => Promise<TaskWorkspace>;
+    options?: { branch: string; baseBranch: string; existing: boolean; serverId?:string; connectionId?:string; expectedRoot?:string }) => Promise<TaskWorkspace>;
   connectServer: (url: string) => Promise<void>;
   state: () => Promise<DesktopState>;
   syncProjects?: () => Promise<CodexSync>;

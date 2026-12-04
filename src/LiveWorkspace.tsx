@@ -344,6 +344,7 @@ export default function LiveWorkspace({
       ? window.history.state.projectId
       : null,
   );
+  const [developmentConnection,setDevelopmentConnection]=useState<{projectId:string;connect?:boolean;folder?:string}>();
   const [developmentTask, setDevelopmentTask] = useState<{projectId:string;taskId:string}>();
   const [taskRequestId, setTaskRequestId] = useState<string | undefined>();
   const [error, setError] = useState("");
@@ -506,13 +507,16 @@ export default function LiveWorkspace({
   function navigate(next: typeof view) {
     if (!window.dispatchEvent(new Event("bridgain-before-navigate", {cancelable:true}))) return;
     setView(next);
+    setDevelopmentTask(undefined);
+    setDevelopmentConnection(undefined);
     setProjectId(null);
     setCreating(false);
     setRequestPath("/");
     window.history.pushState({ developerView: next }, "", "/");
   }
   function openProject(id: string, section: ProjectSection = "overview", taskId?: string) {
-    if (!window.dispatchEvent(new Event("bridgain-before-navigate", {cancelable:true}))) return;
+    if (!window.dispatchEvent(new Event("bridgain-before-navigate", {cancelable:true}))) return false;
+    setDevelopmentConnection(undefined);
     setDevelopmentTask(section === "development" && taskId ? {projectId:id,taskId} : undefined);
     setTaskRequestId(undefined);
     setView("projects");
@@ -525,6 +529,7 @@ export default function LiveWorkspace({
       "",
       "/",
     );
+    return true;
   }
   function openRequest(projectId: string, requestId: string) {
     openRequests(projectId);
@@ -738,7 +743,13 @@ export default function LiveWorkspace({
         }}
       />,
     );
-  if (view === "projects" && project && project.kind !== "study" && projectSection === "development") return shell(<DevelopmentSpace key={`${user.id}:${project.id}`} project={project} userId={user.id} initialTaskId={developmentTask?.projectId===project.id?developmentTask.taskId:undefined} onBack={()=>openProject(project.id,"tasks")} onTask={id=>{window.sessionStorage.setItem("bridgain-task",id);openProject(project.id,"tasks");}}/>);
+  if (data && (view === "development" || (view === "projects" && project?.kind !== "study" && projectSection === "development"))) {
+    const available=data.projects.filter(p=>p.kind!=="study"&&(!p.permissions||p.permissions.includes("tasks.read")));
+    const activeProject=available.find(p=>p.id===project?.id)||available[0];
+    if(!activeProject)return shell(<section className="dev-space"><div className="dev-connect"><h2>개발 공간</h2><p>참여 중인 개발 프로젝트가 없습니다.</p><button onClick={()=>navigate("projects")}>프로젝트 보기</button></div></section>);
+    const connection=developmentConnection?.projectId===activeProject.id?developmentConnection:undefined;
+    return shell(<DevelopmentSpace projectSelected={view!=="development"&&!!project} key={`${view}:${user.id}:${activeProject.id}:${developmentTask?.projectId===activeProject.id?developmentTask.taskId:''}:${connection?.folder||''}`} project={activeProject} projects={available} userId={user.id} initialTaskId={developmentTask?.projectId===activeProject.id?developmentTask.taskId:undefined} initialFolder={connection?.folder} initialConnect={connection?.connect} onProject={(id,connect,folder)=>{if(openProject(id,"development"))setDevelopmentConnection({projectId:id,connect,folder});}} onBack={()=>openProject(activeProject.id,"tasks")} onTask={id=>{window.sessionStorage.setItem("bridgain-task",id);openProject(activeProject.id,"tasks");}}/>);
+  }
   if (view === "projects" && project?.kind === "study") return shell(
     <StudyWorkspace key={project.id} project={project} userId={user.id} section={projectSection} onSection={section=>openProject(project.id,section)} onChanged={reload}/>
   );

@@ -136,7 +136,7 @@ export default function DeveloperShell(p: Props) {
     };
   }, [accountOpen]);
   const selected = p.projects.find((x) => x.id === p.selectedId);
-  const inEditor = p.active === "projects" && !!selected && p.section === "development";
+  const inEditor = p.active === "development" || (p.active === "projects" && !!selected && p.section === "development");
   const act = (fn: () => void) => {
     fn();
     setOpen(false);
@@ -190,10 +190,6 @@ export default function DeveloperShell(p: Props) {
                     : undefined
                 }
                 onClick={() => {
-                  if (v === "development" && selected && selected.kind !== "study" && (!p.projectPermissions || p.projectPermissions.includes("tasks.read"))) {
-                    act(() => p.onSection("development"));
-                    return;
-                  }
                   // 데스크톱에서 현재 프로젝트 아이콘을 다시 누르면 VS Code처럼 사이드바를 접고 펼친다.
                   if (
                     v === "projects" &&

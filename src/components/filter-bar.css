@@ -70,7 +70,7 @@
 .bg-filter-options .bg-filter-option:hover { background: #f6f7fa; }
 .bg-filter-options .bg-filter-option[aria-pressed=true] { background: #faf9ff; color: #424956; }
 .bg-filter-selected-mark { min-width: 14px; flex-shrink: 0; color: #6757e8; }
-.bg-filter-popover .bg-filter-option:focus-visible { outline: none; box-shadow: inset 2px 0 #8877de; background: #f5f3fc; }
+.bg-filter-popover .bg-filter-option:focus-visible { outline: none; background: #e7e4f8; }
 @media(max-width:600px) { .bg-filter-bar .bg-filter-clear { margin-left: 0; } }
 @media(pointer:coarse) {
   .bg-filter-bar .bg-filter-chip { min-height: 40px; }
@@ -91,3 +91,5 @@
   color: #344158; font: inherit; font-size: 12px; line-height: 18px; outline: none;
 }
 .bg-filter-search-trigger::placeholder { color: #8390a5; }
+
+@media (forced-colors: active) { .bg-filter-popover .bg-filter-option:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; } }

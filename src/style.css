@@ -14,6 +14,7 @@
   -webkit-font-smoothing: antialiased;
   font-weight: 400;
   --blue: #3563e9;
+  --control-focus: #687386;
   --muted: #7b8698;
 }
 * {
@@ -41,9 +42,11 @@ button:disabled {
 }
 button:focus-visible,
 a:focus-visible,
-input:focus-visible {
-  outline: 3px solid #7297ff;
-  outline-offset: 3px;
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--control-focus);
+  outline-offset: 2px;
 }
 a {
   color: inherit;
@@ -172,7 +175,7 @@ fieldset {
   color: #a0aaba;
 }
 .field input:focus {
-  border-color: var(--blue);
+  border-color: var(--control-focus);
 }
 .field small {
   display: block;

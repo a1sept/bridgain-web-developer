@@ -177,6 +177,18 @@ async function main() {
       });
       return result.canceled ? null : result.filePaths[0];
     },
+    chooseSshKey: async () => {
+      const result=await dialog.showOpenDialog(window,{title:'SSH 개인 키 선택',properties:['openFile']});
+      return result.canceled?null:result.filePaths[0];
+    },
+    confirmSshHost: async ({host,port,fingerprint,previous}) => {
+      const {response}=await dialog.showMessageBox(window,{
+        type:previous?'warning':'question',title:'SSH 서버 확인',
+        message:previous?'서버의 호스트 키가 변경되었습니다.':'처음 연결하는 SSH 서버입니다.',
+        detail:`${host}:${port}\n새 키: ${fingerprint}${previous?'\n이전 키: '+previous:''}\n서버 관리자가 제공한 지문과 일치하는지 확인해주세요.`,
+        buttons:['취소','이 서버 신뢰'],defaultId:0,cancelId:0,noLink:true,
+      });return response===1;
+    },
     trashItem: (path) => shell.trashItem(path),
     openPath: (path) => shell.openPath(path),
     openEditor: (path) => shell.openExternal(`vscode://file${pathToFileURL(path).pathname}`),
@@ -224,6 +236,7 @@ async function main() {
   handle("cancel-github", () => githubAuth.cancel());
   handle("task-workspace", (pid, id, action, options) => runtime.taskWorkspace(pid, id, action, options));
   handle("terminal", (pid, action, options) => runtime.terminal(pid, action, options));
+  handle("remote-workspace", (pid, action, options) => runtime.remoteWorkspace(pid, action, options));
   handle("development-space", (pid, action, options) => runtime.developmentSpace(pid, action, options));
   handle("task-git", (pid, id, action, options) => runtime.taskGit(pid, id, action, options));
   handle("check-repository-access", (pid, url) => runtime.checkRepositoryAccess(pid, url));
